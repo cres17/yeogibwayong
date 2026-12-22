@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeogibwayong/services/overlay_service.dart';
 import 'package:yeogibwayong/core/constants.dart';
+import 'package:yeogibwayong/overlay/popup_payload.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,5 +99,21 @@ void main() {
     expect(finished, true);
     expect(closeCalls, 1);
     await closing;
+  });
+  testWidgets('shown popup is remembered for a late overlay engine', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => OverlayService.instance.show(
+        petImagePath: '/pet.png',
+        triggerType: TriggerType.timerComplete,
+      ),
+    );
+    final restored = PopupPayload.restore(
+      await SharedPreferences.getInstance(),
+      DateTime.now(),
+    );
+    expect(restored?.petImagePath, '/pet.png');
+    expect(restored?.message.title, '집중 완료!');
   });
 }

@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
 import '../core/constants.dart';
 import '../data/repositories/pet_repository.dart';
+import 'pet_popup_card.dart';
+import 'popup_payload.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // 반드시 @pragma — overlay isolate 진입점
@@ -22,7 +23,7 @@ class _OverlayApp extends StatefulWidget {
 }
 
 class _OverlayAppState extends State<_OverlayApp> with WidgetsBindingObserver {
-  String? _imagePath;
+  PopupPayload _payload = const PopupPayload(triggerType: '');
   Timer? _autoCloseTimer;
   StreamSubscription<dynamic>? _subscription;
   bool _receivedData = false;
@@ -44,34 +45,38 @@ class _OverlayAppState extends State<_OverlayApp> with WidgetsBindingObserver {
   Future<void> _loadFallback({bool force = false}) async {
     // Native service startup can race the first shareData call.
     try {
-      final pet = await PetRepository().getActive();
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
+      final remembered = PopupPayload.restore(prefs, DateTime.now());
+      final pet = remembered == null ? await PetRepository().getActive() : null;
       if (!mounted || (_receivedData && !force)) return;
-      _onData({
-        OverlayDataKeys.petImagePath: pet?.imagePath,
-        OverlayDataKeys.displaySeconds:
-            prefs.getInt(PrefKeys.overlayDurationSeconds) ?? 5,
-      });
+      _apply(
+        remembered ??
+            PopupPayload(
+              triggerType: '',
+              petImagePath: pet?.imagePath,
+              displaySeconds:
+                  (prefs.getInt(PrefKeys.overlayDurationSeconds) ?? 5).clamp(
+                    3,
+                    30,
+                  ),
+            ),
+      );
     } catch (_) {
       /* The 30-second watchdog still closes the overlay. */
     }
   }
 
   void _onData(dynamic data) {
-    if (!mounted || data is! Map) return;
+    if (data is Map) _apply(PopupPayload.fromMap(data));
+  }
+
+  void _apply(PopupPayload payload) {
+    if (!mounted) return;
     _receivedData = true;
-    final map = Map<String, dynamic>.from(data);
-    final path = map[OverlayDataKeys.petImagePath] as String?;
-    final seconds = ((map[OverlayDataKeys.displaySeconds] as int?) ?? 5).clamp(
-      3,
-      30,
-    );
-
-    setState(() => _imagePath = path);
-
+    setState(() => _payload = payload);
     _autoCloseTimer?.cancel();
-    _autoCloseTimer = Timer(Duration(seconds: seconds), _close);
+    _autoCloseTimer = Timer(Duration(seconds: payload.displaySeconds), _close);
   }
 
   Future<void> _close() async {
@@ -102,58 +107,8 @@ class _OverlayAppState extends State<_OverlayApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         backgroundColor: Colors.transparent,
-        body: Semantics(
-          button: true,
-          label: '펫 알림 닫기',
-          child: GestureDetector(
-            onTap: _close,
-            child: Center(
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 16,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (_imagePath != null && File(_imagePath!).existsSync())
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.file(
-                          File(_imagePath!),
-                          width: 150,
-                          height: 150,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                    else
-                      const Icon(
-                        Icons.pets,
-                        size: 80,
-                        color: Colors.pinkAccent,
-                      ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      '여기봐용! 👀',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        body: Center(
+          child: PetPopupCard(payload: _payload, onClose: _close),
         ),
       ),
     );

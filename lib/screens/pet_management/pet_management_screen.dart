@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants.dart';
 import '../../data/models/pet_model.dart';
 import '../../providers/pet_provider.dart';
 import '../../services/overlay_service.dart';
@@ -49,7 +50,7 @@ class _PetManagementScreenState extends State<PetManagementScreen> {
                     }
                     await overlay.show(
                       petImagePath: activePet.imagePath,
-                      triggerType: 'preview',
+                      triggerType: TriggerType.preview,
                     );
                   }),
           ),

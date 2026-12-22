@@ -47,6 +47,12 @@ class SettingsRepository {
   Future<void> setDailyResetHour(int hour) async =>
       (await _prefs).setInt(PrefKeys.dailyResetHour, hour);
 
+  Future<int> getOverlayCooldownMinutes() async =>
+      (await _prefs).getInt(PrefKeys.overlayCooldownMinutes) ?? 10;
+
+  Future<void> setOverlayCooldownMinutes(int minutes) async =>
+      (await _prefs).setInt(PrefKeys.overlayCooldownMinutes, minutes);
+
   Future<int?> getSelectedPetId() async =>
       (await _prefs).getInt(PrefKeys.selectedPetId);
 

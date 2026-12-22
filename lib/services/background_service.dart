@@ -11,6 +11,7 @@ import '../core/utils/usage_day.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants.dart';
+import '../overlay/popup_payload.dart';
 import 'usage_tracking_service.dart';
 
 // Returns the singleton service handle (used to check isRunning / startService).
@@ -105,12 +106,11 @@ class _BgState {
 
   // packageName → last overlay-shown time (in-isolate cooldown)
   final Map<String, DateTime> lastShown = {};
-  static const cooldownMinutes = 10;
 
-  bool canShow(String packageName) {
+  bool canShow(String packageName, Duration cooldown) {
     final last = lastShown[packageName];
     if (last == null) return true;
-    return DateTime.now().difference(last).inMinutes >= cooldownMinutes;
+    return DateTime.now().difference(last) >= cooldown;
   }
 
   void markShown(String packageName) {
@@ -144,6 +144,12 @@ Future<void> _checkUsage(
     final dailyResetHour = prefs.getInt(PrefKeys.dailyResetHour) ?? 0;
     final overlayDurationSeconds =
         (prefs.getInt(PrefKeys.overlayDurationSeconds) ?? 5).clamp(3, 30);
+    final cooldown = Duration(
+      minutes: (prefs.getInt(PrefKeys.overlayCooldownMinutes) ?? 10).clamp(
+        5,
+        60,
+      ),
+    );
     final today = UsageDay.key(DateTime.now(), dailyResetHour);
 
     // Fetch all today's usage from UsageStats API.
@@ -199,7 +205,7 @@ Future<void> _checkUsage(
 
       if (packageName == snapshot.foregroundPackage &&
           usedSeconds >= limitSeconds &&
-          state.canShow(packageName)) {
+          state.canShow(packageName, cooldown)) {
         // Persistent cooldown survives service restarts.
         final recent = await db.query(
           'popup_history',
@@ -212,8 +218,7 @@ Future<void> _checkUsage(
         final last = recent.isEmpty
             ? null
             : DateTime.tryParse(recent.first['shown_at'] as String? ?? '');
-        if (last != null &&
-            DateTime.now().difference(last) < const Duration(minutes: 10)) {
+        if (last != null && DateTime.now().difference(last) < cooldown) {
           continue;
         }
         await prefs.reload();
@@ -227,6 +232,16 @@ Future<void> _checkUsage(
           8.0,
         );
         final pixels = (240 * ratio).round();
+        final payload = PopupPayload(
+          triggerType: TriggerType.usageExceeded,
+          petImagePath: petImagePath,
+          packageName: packageName,
+          appName: row['app_name'] as String? ?? '',
+          usedSeconds: usedSeconds,
+          limitSeconds: limitSeconds,
+          displaySeconds: overlayDurationSeconds,
+        );
+        await payload.remember(prefs, DateTime.now());
         await FlutterOverlayWindow.showOverlay(
           height: pixels,
           width: pixels,
@@ -235,12 +250,7 @@ Future<void> _checkUsage(
           overlayTitle: '여기봐용',
           overlayContent: '펫이 나타났어요!',
         );
-        await FlutterOverlayWindow.shareData({
-          OverlayDataKeys.petImagePath: petImagePath,
-          OverlayDataKeys.triggerType: TriggerType.usageExceeded,
-          OverlayDataKeys.packageName: packageName,
-          OverlayDataKeys.displaySeconds: overlayDurationSeconds,
-        }).timeout(
+        await FlutterOverlayWindow.shareData(payload.toMap()).timeout(
           const Duration(seconds: 2),
           onTimeout: () {
             debugPrint('Background overlay acknowledgement timed out');

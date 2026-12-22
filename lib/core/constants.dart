@@ -11,6 +11,8 @@ class PrefKeys {
   static const onboardingDone = 'onboarding_done';
   static const usageTrackingEnabled = 'usage_tracking_enabled';
   static const dailyResetHour = 'daily_reset_hour';
+  static const overlayCooldownMinutes = 'overlay_cooldown_minutes';
+  static const lastPopup = 'last_popup';
   static const displayPixelRatio = 'display_pixel_ratio';
 }
 
@@ -29,12 +31,16 @@ class OverlayDataKeys {
   static const triggerType = 'triggerType';
   static const packageName = 'packageName';
   static const displaySeconds = 'displaySeconds';
+  static const appName = 'appName';
+  static const usedSeconds = 'usedSeconds';
+  static const limitSeconds = 'limitSeconds';
 }
 
 class TriggerType {
   TriggerType._();
   static const timerComplete = 'timer_complete';
   static const usageExceeded = 'usage_exceeded';
+  static const preview = 'preview';
 }
 
 class WorkManagerTasks {

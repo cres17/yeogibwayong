@@ -74,4 +74,17 @@ void main() {
       settings.dispose();
     },
   );
+  test('popup interval and day start are saved within their limits', () async {
+    final repo = SettingsRepository();
+    final settings = SettingsProvider(repo);
+    await settings.setOverlayCooldownMinutes(1);
+    expect(await repo.getOverlayCooldownMinutes(), 5);
+    await settings.setOverlayCooldownMinutes(30);
+    expect(await repo.getOverlayCooldownMinutes(), 30);
+    await settings.setDailyResetHour(24);
+    expect(await repo.getDailyResetHour(), 23);
+    await settings.setDailyResetHour(4);
+    expect(await repo.getDailyResetHour(), 4);
+    settings.dispose();
+  });
 }
