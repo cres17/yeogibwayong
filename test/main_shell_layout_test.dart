@@ -11,6 +11,7 @@ import 'package:yeogibwayong/providers/pet_provider.dart';
 import 'package:yeogibwayong/providers/settings_provider.dart';
 import 'package:yeogibwayong/providers/timer_provider.dart';
 import 'package:yeogibwayong/providers/usage_provider.dart';
+import 'package:yeogibwayong/screens/settings/settings_screen.dart';
 import 'package:yeogibwayong/screens/shell/main_shell.dart';
 import 'timer_provider_test.dart' show MemoryTimerRepository;
 
@@ -122,6 +123,35 @@ void main() {
             reason: 'after opening $label',
           );
         }
+        // 새 설정의 선택 창도 같은 화면 크기와 글씨에서 넘치지 않고 저장된다.
+        await tester.tap(find.widgetWithText(NavigationDestination, '설정'));
+        await tester.pump(const Duration(milliseconds: 400));
+        for (final choice in [
+          (tile: '다시 찾아오는 간격', option: '30분', saved: '30분마다'),
+          (tile: '하루 시작 시각', option: '새벽 4시', saved: '새벽 4시에'),
+        ]) {
+          await tester.dragUntilVisible(
+            find.text(choice.tile),
+            find
+                .descendant(
+                  of: find.byType(SettingsScreen),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+            const Offset(0, -200),
+          );
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.tap(find.text(choice.tile));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(tester.takeException(), isNull, reason: choice.tile);
+          await tester.tap(find.widgetWithText(ChoiceChip, choice.option));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.textContaining(choice.saved), findsOneWidget);
+        }
+        expect(await settings.getOverlayCooldownMinutes(), 30);
+        expect(await settings.getDailyResetHour(), 4);
         await tester.pumpWidget(const SizedBox());
         timer.dispose();
       },
