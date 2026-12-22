@@ -1,14 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yeogibwayong/providers/timer_provider.dart';
+import 'package:yeogibwayong/data/models/timer_session_model.dart';
 import 'package:yeogibwayong/data/repositories/timer_repository.dart';
 
 class MemoryTimerRepository extends TimerRepository {
   Map<String, dynamic>? active;
   final sessions = <Map<String, dynamic>>[];
   bool fail = false;
+  bool failHistory = false;
   @override
   Future<Map<String, dynamic>?> load() async =>
       active == null ? null : Map.of(active!);
+  @override
+  Future<List<TimerSessionModel>> recentSessions({int limit = 500}) async {
+    if (failHistory) throw StateError('unreadable');
+    return sessions.reversed.map(TimerSessionModel.fromMap).take(limit).toList();
+  }
   @override
   Future<void> save(Map<String, dynamic>? state) async {
     if (fail) throw StateError('disk full');
@@ -171,4 +178,25 @@ void main() {
       expect(overlays, 0);
     },
   );
+
+  test('finished and cancelled sessions appear in the history', () async {
+    await timer.start(60);
+    now = now.add(const Duration(seconds: 60));
+    await timer.refresh();
+    expect(timer.focusSummary.todaySeconds, 60);
+    await timer.acknowledgeCompletion();
+    await timer.start(60);
+    await timer.cancel();
+    expect(timer.sessions.map((s) => s.wasInterrupted), [true, false]);
+    expect(timer.focusSummary.todayCount, 1);
+  });
+
+  test('unreadable history leaves the timer usable', () async {
+    store.failHistory = true;
+    await timer.initialize();
+    expect(timer.sessions, isEmpty);
+    await timer.start(60);
+    expect(timer.isRunning, true);
+    expect(timer.error, isNull);
+  });
 }
