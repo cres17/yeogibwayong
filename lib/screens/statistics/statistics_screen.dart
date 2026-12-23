@@ -2,13 +2,25 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/app_label.dart';
 import '../../core/utils/time_formatter.dart';
+import '../../core/utils/usage_day.dart';
+import '../../providers/settings_provider.dart';
 import '../../providers/usage_provider.dart';
+import '../../services/installed_apps_service.dart';
 
 enum _StatsView { daily, weekly }
 
 class StatisticsScreen extends StatefulWidget {
-  const StatisticsScreen({super.key});
+  const StatisticsScreen({
+    super.key,
+    this.active = true,
+    this.now = DateTime.now,
+  });
+
+  /// 탭이 열려 있는지. 닫혀 있는 동안에는 통계를 조회하지 않는다.
+  final bool active;
+  final DateTime Function() now;
 
   @override
   State<StatisticsScreen> createState() => _StatisticsScreenState();
@@ -16,24 +28,71 @@ class StatisticsScreen extends StatefulWidget {
 
 class _StatisticsScreenState extends State<StatisticsScreen> {
   _StatsView _view = _StatsView.daily;
-  late DateTime _selectedDate;
+  late DateTime _selectedDate = _today();
+  // 오늘을 보고 있었다면 날짜가 바뀐 뒤 다시 열 때 새 날짜를 따라간다.
+  bool _followsToday = true;
+  Map<String, String> _appNames = const {};
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    _selectedDate = DateTime.now();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    _lifecycle = AppLifecycleListener(onResume: _refreshIfActive);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshIfActive());
   }
 
-  String get _dateString =>
-      '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}';
+  @override
+  void didUpdateWidget(StatisticsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _refreshIfActive());
+    }
+  }
 
-  void _load() => context.read<UsageProvider>().loadStats(_dateString);
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _refreshIfActive() {
+    if (!mounted || !widget.active) return;
+    if (_followsToday) setState(() => _selectedDate = _today());
+    _load();
+    _loadAppNames();
+  }
+
+  Future<void> _loadAppNames() async {
+    try {
+      final names = await InstalledAppsService.appNames();
+      if (mounted) setState(() => _appNames = names);
+    } catch (error) {
+      debugPrint('App names unavailable: $error');
+    }
+  }
+
+  void _load() =>
+      context.read<UsageProvider>().loadStats(UsageDay.key(_selectedDate));
+
+  /// 하루 시작 시각 전이면 전날이 아직 오늘이다. 감시 서비스가 저장하는 날짜와 맞춘다.
+  DateTime _today() {
+    final start = UsageDay.start(
+      widget.now(),
+      context.read<SettingsProvider>().dailyResetHour,
+    );
+    return DateTime(start.year, start.month, start.day);
+  }
 
   void _shiftDate(int days) {
+    final today = _today();
+    final next = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day + days,
+    );
     setState(() {
-      final next = _selectedDate.add(Duration(days: days));
-      _selectedDate = next.isAfter(_today()) ? _today() : next;
+      _selectedDate = next.isAfter(today) ? today : next;
+      _followsToday = _selectedDate == today;
     });
     _load();
   }
@@ -92,18 +151,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     child: _view == _StatsView.daily
-                        ? const _DailyStats()
+                        ? _DailyStats(appNames: _appNames)
                         : _WeeklyStats(anchorDate: _selectedDate),
                   ),
           ),
         ],
       ),
     );
-  }
-
-  static DateTime _today() {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
   }
 }
 
@@ -144,13 +198,15 @@ class _DateNavigator extends StatelessWidget {
   }
 
   static String _weekLabel(DateTime anchor) {
-    final from = anchor.subtract(const Duration(days: 6));
+    final from = DateTime(anchor.year, anchor.month, anchor.day - 6);
     return '${from.month}/${from.day} - ${anchor.month}/${anchor.day}';
   }
 }
 
 class _DailyStats extends StatelessWidget {
-  const _DailyStats();
+  const _DailyStats({required this.appNames});
+
+  final Map<String, String> appNames;
 
   @override
   Widget build(BuildContext context) {
@@ -162,22 +218,79 @@ class _DailyStats extends StatelessWidget {
       return const _EmptyPlaceholder(message: '이 날짜에는 사용 기록이 없어요.');
     }
 
-    final display = rows.take(8).toList();
-    final maxSeconds = display
-        .map((row) => row['duration_seconds'] as int? ?? 0)
-        .fold<int>(1, (max, value) => value > max ? value : max)
-        .toDouble();
+    final names = {
+      for (final app in context.read<UsageProvider>().monitoredApps)
+        if (app.appName != null) app.packageName: app.appName!,
+      ...appNames,
+    };
+    final usage = [
+      for (final row in rows)
+        (
+          label: appLabel(row['package_name'] as String? ?? '', names),
+          seconds: row['duration_seconds'] as int? ?? 0,
+        ),
+    ];
+    final total = usage.fold<int>(0, (sum, app) => sum + app.seconds);
+    final longest = usage.fold<int>(
+      1,
+      (max, app) => app.seconds > max ? app.seconds : max,
+    );
 
     return _ChartCard(
-      title: '앱별 사용 시간 TOP ${display.length}',
-      chart: _UsageBarChart(
-        maxY: maxSeconds,
-        values: [
-          for (final row in display)
-            (
-              label: _shortPkgLabel(row['package_name'] as String? ?? ''),
-              seconds: row['duration_seconds'] as int? ?? 0,
+      title: '하루 사용 ${TimeFormatter.formatHHMM(total)}',
+      chart: ListView.separated(
+        padding: EdgeInsets.zero,
+        itemCount: usage.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 14),
+        itemBuilder: (_, index) =>
+            _UsageRankRow(usage: usage[index], longestSeconds: longest),
+      ),
+    );
+  }
+}
+
+class _UsageRankRow extends StatelessWidget {
+  const _UsageRankRow({required this.usage, required this.longestSeconds});
+
+  final ({String label, int seconds}) usage;
+  final int longestSeconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  usage.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                TimeFormatter.formatHHMM(usage.seconds),
+                style: TextStyle(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: usage.seconds / longestSeconds,
+                minHeight: 8,
+                backgroundColor: cs.surfaceContainerHighest,
+                color: cs.primary,
+              ),
             ),
+          ),
         ],
       ),
     );
@@ -196,9 +309,12 @@ class _WeeklyStats extends StatelessWidget {
     );
 
     final values = List.generate(7, (i) {
-      final d = anchorDate.subtract(Duration(days: 6 - i));
-      final ds =
-          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      final d = DateTime(
+        anchorDate.year,
+        anchorDate.month,
+        anchorDate.day - 6 + i,
+      );
+      final ds = UsageDay.key(d);
       final match = rows.where((r) => r['date_string'] == ds).firstOrNull;
       return (
         label: _dayLabel(d),
@@ -371,12 +487,6 @@ double _niceInterval(double maxVal) {
   if (maxVal <= 1800) return 300;
   if (maxVal <= 7200) return 1800;
   return 3600;
-}
-
-String _shortPkgLabel(String packageName) {
-  final parts = packageName.split('.');
-  final last = parts.isEmpty ? packageName : parts.last;
-  return last.length > 10 ? last.substring(0, 10) : last;
 }
 
 String _dayLabel(DateTime d) {

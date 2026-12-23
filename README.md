@@ -46,7 +46,7 @@ Flutter 화면과 백그라운드 감시 서비스를 분리했습니다. 화면
 
 조회한 사용량을 `usage_log_daily`에 하루 단위 트랜잭션으로 저장한 뒤 감시 대상과 하루 한도를 확인합니다. 현재 전면에 있는 앱이 한도를 넘겼고 같은 앱의 마지막 표시 후 설정한 간격(5~60분, 기본 10분)이 지났을 때 오버레이를 띄웁니다. 팝업에는 앱 이름과 오늘 사용 시간, 정해 둔 한도를 함께 보여 줍니다. 한 번의 검사에서는 하나만 표시합니다. 표시 이력을 조회하므로 서비스가 재시작돼도 간격을 유지합니다. 하루를 시작하는 시각은 자정부터 새벽 6시 사이에서 정할 수 있습니다.
 
-활성 반려동물 사진이 없으면 표시하지 않습니다. 오버레이의 유지 시간은 설정값을 3~30초로 제한하며, 표시 기록은 `popup_history`에 남깁니다. 화면에는 `usageUpdate` 이벤트를 보내 통계를 갱신합니다.
+활성 반려동물 사진이 없으면 표시하지 않습니다. 오버레이의 유지 시간은 설정값을 3~30초로 제한하며, 표시 기록은 `popup_history`에 남깁니다. 화면에는 `usageUpdate` 이벤트를 보내 홈의 사용량을 갱신합니다. 통계 탭은 열 때마다 다시 조회하며, 오늘은 저장 기준과 같은 하루 시작 시각으로 계산합니다.
 
 제조사 배터리 정책에 의해 서비스가 종료될 수 있습니다. WorkManager는 15분 주기의 작업에서 감시 설정을 확인하고 서비스 복구를 시도합니다. 삼성·샤오미 기기에서는 자동 실행 및 배터리 예외 설정 화면으로 이동하는 안내도 제공합니다.
 
@@ -92,7 +92,7 @@ Flutter 화면과 백그라운드 감시 서비스를 분리했습니다. 화면
 | UsageStats API | `usage_stats` 패키지로 오늘 앱별 포그라운드 시간을 읽고, 감시할 앱은 Kotlin MethodChannel로 실행 가능한 앱 목록에서 선택 | `lib/services/usage_tracking_service.dart` |
 | flutter_overlay_window | 등록한 반려동물 사진을 다른 앱 위에 정해진 시간 동안 표시. 오버레이는 별도 진입점에서 그림 | `lib/overlay/overlay_main.dart` |
 | image_picker · image_cropper | 갤러리 사진을 고르고 정사각형으로 잘라 앱 저장소에 복사, 경로는 `pets.image_path`에 저장 | `lib/screens/pet_management/pet_management_screen.dart` |
-| fl_chart | 통계 화면의 일간 · 주간 막대 차트(`usage_log_daily`) | `lib/screens/statistics/statistics_screen.dart` |
+| fl_chart | 통계 화면의 주간 막대 차트. 일간은 앱 이름과 사용 시간을 순위 목록으로 표시(`usage_log_daily`) | `lib/screens/statistics/statistics_screen.dart` |
 | flutter_local_notifications · Google AdMob | 상시 알림과 로컬 알림. 배너는 `BannerAdWidget` | `lib/services/notification_service.dart`, `lib/widgets/banner_ad_widget.dart` |
 
 </div>

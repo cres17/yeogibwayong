@@ -9,7 +9,7 @@ class AssetCopyService {
   static final AssetCopyService instance = AssetCopyService._();
 
   static const _defaultPetAsset = 'assets/images/pets/default_pet.png';
-  static const _defaultPetFilename = 'default_pet.png';
+  static const defaultPetFilename = 'default_pet.png';
   static const _copiedKey = 'default_pet_copied';
 
   // Returns the absolute path to the default pet image in documents dir.
@@ -20,7 +20,7 @@ class AssetCopyService {
     final petsDir = Directory('${dir.path}/pets');
     if (!petsDir.existsSync()) petsDir.createSync(recursive: true);
 
-    final destPath = '${petsDir.path}/$_defaultPetFilename';
+    final destPath = '${petsDir.path}/$defaultPetFilename';
 
     if (prefs.getBool(_copiedKey) != true || !File(destPath).existsSync()) {
       final bytes = await rootBundle.load(_defaultPetAsset);
