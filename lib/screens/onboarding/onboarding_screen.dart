@@ -90,17 +90,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     await _advanceToNextNeeded();
   }
 
-  void _denyCurrentStep() {
+  // 다음 단계도 이미 허용한 권한은 건너뛴다.
+  Future<void> _denyCurrentStep() {
     _skipped.add(_step);
-    setState(() {
-      _step = switch (_step) {
-        _PermissionStep.notification => _PermissionStep.overlay,
-        _PermissionStep.overlay => _PermissionStep.usage,
-        _PermissionStep.usage => _PermissionStep.battery,
-        _PermissionStep.battery => _PermissionStep.done,
-        _PermissionStep.done => _PermissionStep.done,
-      };
-    });
+    return _advanceToNextNeeded();
   }
 
   Future<void> _finish() async {

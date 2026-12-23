@@ -16,12 +16,15 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
 
-  static const _screens = [
-    HomeScreen(),
-    AppSelectionScreen(),
-    PetManagementScreen(),
-    StatisticsScreen(),
-    SettingsScreen(),
+  static const _statisticsIndex = 3;
+
+  // IndexedStack은 모든 탭을 계속 살려 두므로, 통계는 탭이 열렸는지 직접 알려 준다.
+  List<Widget> get _screens => [
+    const HomeScreen(),
+    const AppSelectionScreen(),
+    const PetManagementScreen(),
+    StatisticsScreen(active: _currentIndex == _statisticsIndex),
+    const SettingsScreen(),
   ];
 
   @override

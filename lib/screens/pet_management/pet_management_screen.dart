@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/models/pet_model.dart';
 import '../../providers/pet_provider.dart';
+import '../../services/asset_copy_service.dart';
 import '../../services/overlay_service.dart';
 import '../../widgets/pet_avatar.dart';
 import '../../widgets/playful_pet_stage.dart';
@@ -293,7 +295,8 @@ class _PetManagementScreenState extends State<PetManagementScreen> {
 
     final oldPath = pet.imagePath;
     await provider.updatePetPhoto(pet.id!, newPath);
-    if (pet.type != 'default') {
+    // 기본 펫도 사진을 바꾼 뒤에는 이전 사진이 사용자 파일이다. 앱에 내장된 사진만 남긴다.
+    if (p.basename(oldPath) != AssetCopyService.defaultPetFilename) {
       final oldFile = File(oldPath);
       if (await oldFile.exists()) await oldFile.delete();
     }
