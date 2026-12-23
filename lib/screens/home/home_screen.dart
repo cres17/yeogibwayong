@@ -81,9 +81,7 @@ class HomeScreen extends StatelessWidget {
                       leading: const Icon(Icons.timer_outlined),
                       title: const Text('집중 타이머'),
                       subtitle: Text(
-                        context.watch<TimerProvider>().isIdle
-                            ? '5분부터 시작해요. 앱을 닫아도 이어져요.'
-                            : '진행 중인 타이머와 완료 기록을 확인해요.',
+                        _focusCardText(context.watch<TimerProvider>()),
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.push(
@@ -115,6 +113,18 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+String _focusCardText(TimerProvider timer) {
+  if (!timer.isIdle) return '진행 중인 타이머를 확인해요.';
+  final summary = timer.focusSummary;
+  if (summary.todayCount > 0) {
+    return '오늘 ${TimeFormatter.formatHHMM(summary.todaySeconds)} 집중했어요.';
+  }
+  if (summary.streakDays > 1) {
+    return '${summary.streakDays}일 연속 집중했어요. 오늘도 이어가 볼까요?';
+  }
+  return '5분부터 시작해요. 앱을 닫아도 이어져요.';
 }
 
 class _TodayOverviewCard extends StatelessWidget {

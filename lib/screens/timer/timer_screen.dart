@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/utils/focus_summary.dart';
+import '../../core/utils/time_formatter.dart';
+import '../../data/models/timer_session_model.dart';
 import '../../providers/timer_provider.dart';
 
 String _formatRemaining(int totalSeconds) {
@@ -60,6 +63,7 @@ class _TimerScreenState extends State<TimerScreen> {
         appBar: AppBar(title: const Text('타이머')),
         body: Center(
           child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -89,12 +93,154 @@ class _TimerScreenState extends State<TimerScreen> {
                   const CircularProgressIndicator()
                 else
                   _TimerControls(provider: provider),
+                // 진행 중에는 남은 시간에 집중하도록 기록을 숨긴다.
+                if (provider.isIdle || provider.isCompleted)
+                  _FocusHistory(
+                    summary: provider.focusSummary,
+                    sessions: provider.sessions,
+                  ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+class _FocusHistory extends StatelessWidget {
+  const _FocusHistory({required this.summary, required this.sessions});
+
+  static const _visibleSessions = 10;
+
+  final FocusSummary summary;
+  final List<TimerSessionModel> sessions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 32, 16, 0),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: cs.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('집중 기록', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 12),
+            if (sessions.isEmpty)
+              Text(
+                '아직 기록이 없어요. 첫 집중을 마치면 여기에 남아요.',
+                style: TextStyle(color: cs.onSurfaceVariant),
+              )
+            else ...[
+              Wrap(
+                spacing: 24,
+                runSpacing: 12,
+                children: [
+                  _FocusMetric(
+                    label: '오늘 집중',
+                    value: summary.todayCount == 0
+                        ? '-'
+                        : TimeFormatter.formatHHMM(summary.todaySeconds),
+                  ),
+                  _FocusMetric(label: '오늘 완료', value: '${summary.todayCount}번'),
+                  _FocusMetric(label: '연속', value: '${summary.streakDays}일'),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (final session in sessions.take(_visibleSessions))
+                _SessionRow(session: session),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FocusMetric extends StatelessWidget {
+  const _FocusMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SessionRow extends StatelessWidget {
+  const _SessionRow({required this.session});
+
+  final TimerSessionModel session;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final interrupted = session.wasInterrupted;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          children: [
+            Icon(
+              interrupted ? Icons.remove_circle_outline : Icons.check_circle,
+              size: 20,
+              color: interrupted ? cs.outline : cs.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(_startedLabel(session.startedAt))),
+            const SizedBox(width: 10),
+            Text(
+              interrupted
+                  ? '중단'
+                  : TimeFormatter.formatHHMM(session.durationSeconds),
+              style: TextStyle(
+                color: interrupted ? cs.onSurfaceVariant : cs.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _startedLabel(String? startedAt) {
+    final time = DateTime.tryParse(startedAt ?? '');
+    if (time == null) return '시작 시각 없음';
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '${time.month}월 ${time.day}일 $hour:$minute';
   }
 }
 
