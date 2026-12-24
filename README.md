@@ -27,7 +27,7 @@
 ## 화면
 
 <p align="center">
-  <img src="docs/readme/screens/popup.webp" width="100%" alt="왼쪽은 다른 앱을 쓰는 중에 인스타그램 34분째라며 나타난 반려동물 팝업, 오른쪽은 오늘 쓴 시간과 앱별 제한">
+  <img src="docs/readme/screens/popup.webp" width="100%" alt="왼쪽은 다른 앱을 쓰는 중에 인스타그램 34분째라며 나타난 강아지 사진 팝업, 오른쪽은 오늘 쓴 시간과 앱별 제한">
 </p>
 
 <p align="center">
@@ -43,7 +43,7 @@
   <img src="docs/readme/screens/interval.webp" width="49%" alt="얼마나 자주 찾아올지. 화면에 머무는 시간 5초와 다시 찾아오는 간격 10분">
 </p>
 
-첫 번째 그림은 팝업 뒤의 앱만 그린 것이고 팝업은 실제 모습입니다. 사진은 앱에 기본으로 들어 있는 펫이고, 사용 시간과 앱 아이콘은 예시입니다.
+첫 번째 그림은 팝업 뒤의 앱만 그린 것이고 팝업은 실제 모습입니다. 사용 시간과 앱 아이콘은 예시이고, 강아지 사진은 Wikimedia Commons의 공개 사진입니다([출처](docs/readme/PHOTOS.md)).
 
 ## 아키텍처
 
