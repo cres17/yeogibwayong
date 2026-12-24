@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,12 +16,14 @@ void main() {
   late bool active;
   late int closeCalls;
   late int petReads;
+  late StreamController<dynamic> messages;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     active = false;
     closeCalls = 0;
     petReads = 0;
+    messages = StreamController();
     messenger.setMockMethodCallHandler(overlay, (call) async {
       if (call.method == 'isOverlayActive') return active;
       if (call.method == 'closeOverlay') {
@@ -35,16 +39,11 @@ void main() {
   });
 
   Widget overlayApp() => PetOverlayApp(
+    messages: messages.stream,
     loadActivePet: () async {
       petReads++;
       return null;
     },
-  );
-
-  Future<void> send(PopupPayload payload) => messenger.handlePlatformMessage(
-    'x-slayer/overlay_messenger',
-    const JSONMessageCodec().encodeMessage(payload.toMap()),
-    (_) {},
   );
 
   testWidgets('창이 뜨기 전에는 DB를 열지 않고 나중에 뜬 팝업도 닫지 않는다', (tester) async {
@@ -89,11 +88,11 @@ void main() {
   testWidgets('눌러서 닫은 팝업의 타이머가 다음 팝업을 닫지 않는다', (tester) async {
     active = true;
     await tester.pumpWidget(overlayApp());
-    await send(
+    messages.add(
       const PopupPayload(
         triggerType: TriggerType.timerComplete,
         displaySeconds: 10,
-      ),
+      ).toMap(),
     );
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('집중 완료!'));

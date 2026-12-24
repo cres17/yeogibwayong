@@ -17,8 +17,10 @@ void overlayMain() {
 }
 
 class PetOverlayApp extends StatefulWidget {
-  const PetOverlayApp({super.key, this.loadActivePet});
+  const PetOverlayApp({super.key, this.messages, this.loadActivePet});
 
+  /// 테스트에서만 넣는다. 플러그인의 스트림은 한 번만 구독할 수 있다.
+  final Stream<dynamic>? messages;
   final Future<PetModel?> Function()? loadActivePet;
 
   @override
@@ -36,7 +38,8 @@ class _PetOverlayAppState extends State<PetOverlayApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _subscription = FlutterOverlayWindow.overlayListener.listen(_onData);
+    _subscription = (widget.messages ?? FlutterOverlayWindow.overlayListener)
+        .listen(_onData);
     unawaited(_prepareIfShown());
   }
 
