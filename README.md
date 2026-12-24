@@ -27,13 +27,23 @@
 ## 화면
 
 <p align="center">
-  <img src="docs/readme/screens/popup.webp" width="23%" alt="다른 앱을 쓰는 중에 반려동물 팝업이 뜬 모습">
-  <img src="docs/readme/screens/home.webp" width="23%" alt="홈. 사진을 쓰다듬으며 놀고 오늘 쓴 시간을 확인한다">
-  <img src="docs/readme/screens/limit.webp" width="23%" alt="앱별 제한. 인스타그램이 정한 30분을 넘겼다">
-  <img src="docs/readme/screens/timer.webp" width="23%" alt="집중 타이머와 연속 기록">
+  <img src="docs/readme/screens/popup.webp" width="100%" alt="왼쪽은 다른 앱을 쓰는 중에 인스타그램 34분째라며 나타난 반려동물 팝업, 오른쪽은 오늘 쓴 시간과 앱별 제한">
 </p>
 
-첫 번째 화면은 뒤의 앱만 그림이고 팝업은 실제 모습입니다. 사진은 앱에 기본으로 들어 있는 펫이고, 사용 시간은 예시입니다.
+<p align="center">
+  <img src="docs/readme/screens/limit.webp" width="49%" alt="앱마다 하루 시간을 정함. 인스타그램이 정한 30분을 넘겨 막대가 빨갛다">
+  <img src="docs/readme/screens/week.webp" width="49%" alt="일주일을 한눈에. 7일 사용 시간 막대그래프">
+</p>
+<p align="center">
+  <img src="docs/readme/screens/play.webp" width="49%" alt="쓰다듬고, 흔들고, 두드리기. 게이지를 100% 채운 펫 놀이터">
+  <img src="docs/readme/screens/timer.webp" width="49%" alt="집중 타이머와 연속 기록. 오늘 40분, 2번, 연속 5일">
+</p>
+<p align="center">
+  <img src="docs/readme/screens/pet.webp" width="49%" alt="팝업에는 내 반려동물 사진. 대표 사진을 고르고 바꾸는 화면">
+  <img src="docs/readme/screens/interval.webp" width="49%" alt="얼마나 자주 찾아올지. 화면에 머무는 시간 5초와 다시 찾아오는 간격 10분">
+</p>
+
+첫 번째 그림은 팝업 뒤의 앱만 그린 것이고 팝업은 실제 모습입니다. 사진은 앱에 기본으로 들어 있는 펫이고, 사용 시간과 앱 아이콘은 예시입니다.
 
 ## 아키텍처
 
