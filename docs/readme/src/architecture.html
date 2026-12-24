@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>여기봐용 아키텍처</title>
+<link rel="stylesheet" href="style.css">
+<style>:root { --main:#a8455f; --point:#6b4450; --tint:#ffe6ea; }</style>
+<section class="arch">
+  <h2>여기봐용 아키텍처</h2>
+  <p>서버가 없습니다. 따로 도는 세 실행 환경이 SQLite와 SharedPreferences로 상태를 맞춥니다.</p>
+  <div class="map" style="height:656px">
+    <div class="zone g" style="left:0px;top:0px;width:1032px;height:132px">Android</div>
+    <div class="zone " style="left:0px;top:194px;width:300px;height:250px">앱<small>화면 엔진</small></div>
+    <div class="zone p" style="left:366px;top:194px;width:300px;height:250px">감시 서비스<small>포그라운드</small></div>
+    <div class="zone " style="left:732px;top:194px;width:300px;height:250px">팝업<small>별도 엔진</small></div>
+    <div class="zone g" style="left:0px;top:506px;width:1032px;height:150px">기기에만 남는 저장소</div>
+    <svg class="wire" width="1032" height="656"><defs><marker id="em" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--main)"/></marker><marker id="sm" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--main)"/></marker><marker id="ep" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--point)"/></marker><marker id="sp" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--point)"/></marker><marker id="eg" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:#8b93a0"/></marker><marker id="sg" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:#8b93a0"/></marker></defs>
+      <path d="M516 114 L516 244" fill="none" style="stroke:var(--point)" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#ep)"/>
+      <path d="M150 114 L150 163 L333 163 L333 276 L384 276" fill="none" style="stroke:#8b93a0" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#eg)"/>
+      <path d="M516 328 L516 344" fill="none" style="stroke:var(--point)" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#ep)"/>
+      <path d="M648 386 L699 386 L699 286 L750 286" fill="none" style="stroke:var(--point)" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#ep)"/>
+      <path d="M882 244 L882 114" fill="none" style="stroke:var(--main)" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#em)"/>
+      <path d="M882 328 L882 344" fill="none" style="stroke:var(--main)" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#em)"/>
+      <path d="M384 306 L282 306" fill="none" style="stroke:var(--point)" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#ep)"/>
+      <path d="M210 428 L210 552" fill="none" style="stroke:#8b93a0" stroke-width="2.4" stroke-linejoin="round" marker-start="url(#sg)" marker-end="url(#eg)"/>
+      <path d="M516 428 L516 552" fill="none" style="stroke:#8b93a0" stroke-width="2.4" stroke-linejoin="round" marker-start="url(#sg)" marker-end="url(#eg)"/>
+      <path d="M882 428 L882 552" fill="none" style="stroke:#8b93a0" stroke-width="2.4" stroke-linejoin="round" marker-start="url(#sg)" marker-end="url(#eg)"/>
+    </svg>
+    <div class="node k" style="left:18px;top:46px;width:264px;height:68px"><i>3</i><b>WorkManager</b><span>15분마다 서비스 확인</span></div>
+    <div class="node " style="left:384px;top:46px;width:264px;height:68px"><b>UsageStatsManager</b><span>앱 전환, 화면 꺼짐 이벤트</span></div>
+    <div class="node " style="left:750px;top:46px;width:264px;height:68px"><b>WindowManager</b><span>다른 앱 위에 표시</span></div>
+    <div class="node " style="left:18px;top:244px;width:264px;height:84px"><b>화면과 상태</b><span class="m">Provider ← usageUpdate</span><span>홈, 제한, 통계, 놀이터</span></div>
+    <div class="node k" style="left:18px;top:344px;width:264px;height:84px"><i>4</i><b>집중 타이머</b><span class="m">_endTime</span><span>완료 알림 예약, 재실행 복구</span></div>
+    <div class="node k" style="left:384px;top:244px;width:264px;height:84px"><i>1</i><b>사용 시간 계산</b><span class="m">summarizeUsage()</span><span>5초마다, 겹치면 건너뜀</span></div>
+    <div class="node k" style="left:384px;top:344px;width:264px;height:84px"><i>3</i><b>한도와 간격 확인</b><span class="m">showOverlay()</span><span>지금 쓰는 앱만, 5~60분 간격</span></div>
+    <div class="node k" style="left:750px;top:244px;width:264px;height:84px"><i>2</i><b>팝업 준비</b><span class="m">_prepareIfShown()</span><span>창이 떠 있을 때만</span></div>
+    <div class="node " style="left:750px;top:344px;width:264px;height:84px"><b>펫 카드</b><span>앱 이름, 쓴 시간, 정한 한도</span><span>3~30초 뒤 스스로 닫힘</span></div>
+    <div class="node " style="left:18px;top:552px;width:630px;height:84px"><b>SQLite</b><span class="m">pets · monitored_apps · usage_log_daily</span><span class="m">popup_history · timer_sessions · active_timer</span></div>
+    <div class="node " style="left:684px;top:552px;width:330px;height:84px"><b>SharedPreferences</b><span>설정과 지금 띄울 팝업 내용</span><span class="m">reload() 로 실행 환경끼리 맞춤</span></div>
+    <div class="tag" style="left:516px;top:163px">queryEvents()</div>
+    <div class="tag" style="left:240px;top:163px">꺼졌으면 다시 켬</div>
+    <div class="tag" style="left:882px;top:163px">창 표시</div>
+    <div class="tag" style="left:210px;top:475px">기록, 복구</div>
+    <div class="tag" style="left:516px;top:475px">하루 단위 트랜잭션</div>
+    <div class="tag" style="left:882px;top:475px">팝업 내용</div>
+  </div>
+  <div class="legend"><div><i>1</i>사용 시간 계산</div><div><i>2</i>엔진 경쟁</div><div><i>3</i>감시 이어 가기</div><div><i>4</i>타이머</div></div>
+</section>
+</html>
