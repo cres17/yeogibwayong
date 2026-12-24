@@ -4,7 +4,7 @@
 
 인스타그램을 30분만 보기로 했는데 34분째라면, 내 반려동물이 화면에 나타나 말을 겁니다. "하루 30분으로 정했어요. 잠깐 쉬어갈까요?"
 
-앱을 막지는 않습니다. 5초 있다가 스스로 사라집니다. 막는 대신 잠깐 눈을 돌리게 하는 것이 이 앱이 하는 일의 전부입니다.
+앱을 막지는 않습니다. 5초 있다가 스스로 사라집니다. 막는 대신 잠깐 눈을 돌리게 합니다. 사용 통계와 집중 타이머도 함께 들어 있습니다.
 
 ## 무엇을 풀었나
 
@@ -29,10 +29,10 @@
 ## 화면
 
 <p align="center">
-  <img src="docs/readme/screens/popup.webp" width="24%" alt="다른 앱을 쓰는 중에 반려동물 팝업이 뜬 모습">
-  <img src="docs/readme/screens/home.webp" width="24%" alt="홈. 사진을 쓰다듬으며 놀고 오늘 쓴 시간을 확인한다">
-  <img src="docs/readme/screens/limit.webp" width="24%" alt="앱별 제한. 인스타그램이 정한 30분을 넘겼다">
-  <img src="docs/readme/screens/timer.webp" width="24%" alt="집중 타이머와 연속 기록">
+  <img src="docs/readme/screens/popup.webp" width="23%" alt="다른 앱을 쓰는 중에 반려동물 팝업이 뜬 모습">
+  <img src="docs/readme/screens/home.webp" width="23%" alt="홈. 사진을 쓰다듬으며 놀고 오늘 쓴 시간을 확인한다">
+  <img src="docs/readme/screens/limit.webp" width="23%" alt="앱별 제한. 인스타그램이 정한 30분을 넘겼다">
+  <img src="docs/readme/screens/timer.webp" width="23%" alt="집중 타이머와 연속 기록">
 </p>
 
 첫 번째 화면은 뒤의 앱만 그림이고 팝업은 실제 모습입니다. 사진은 앱에 기본으로 들어 있는 펫이고, 사용 시간은 예시입니다.
