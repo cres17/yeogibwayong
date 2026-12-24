@@ -36,6 +36,7 @@ class SettingsProvider extends ChangeNotifier {
   int _overlayDurationSeconds = 5;
   bool _usageTrackingEnabled = false;
   int _dailyResetHour = 0;
+  int _overlayCooldownMinutes = 10;
 
   bool get notificationEnabled => _notificationEnabled;
   bool get soundEnabled => _soundEnabled;
@@ -43,6 +44,7 @@ class SettingsProvider extends ChangeNotifier {
   int get overlayDurationSeconds => _overlayDurationSeconds;
   bool get usageTrackingEnabled => _usageTrackingEnabled;
   int get dailyResetHour => _dailyResetHour;
+  int get overlayCooldownMinutes => _overlayCooldownMinutes;
 
   Future<void> load() async {
     _notificationEnabled = await _repo.getNotificationEnabled();
@@ -51,6 +53,7 @@ class SettingsProvider extends ChangeNotifier {
     _overlayDurationSeconds = await _repo.getOverlayDurationSeconds();
     _usageTrackingEnabled = await _repo.getUsageTrackingEnabled();
     _dailyResetHour = await _repo.getDailyResetHour();
+    _overlayCooldownMinutes = await _repo.getOverlayCooldownMinutes();
     notifyListeners();
     if (_usageTrackingEnabled) await setUsageTrackingEnabled(true);
   }
@@ -117,9 +120,15 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> setDailyResetHour(int hour) async {
-    _dailyResetHour = hour;
+  Future<void> setOverlayCooldownMinutes(int minutes) async {
+    _overlayCooldownMinutes = minutes.clamp(5, 60);
     notifyListeners();
-    await _repo.setDailyResetHour(hour);
+    await _repo.setOverlayCooldownMinutes(_overlayCooldownMinutes);
+  }
+
+  Future<void> setDailyResetHour(int hour) async {
+    _dailyResetHour = hour.clamp(0, 23);
+    notifyListeners();
+    await _repo.setDailyResetHour(_dailyResetHour);
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants.dart';
+import '../overlay/popup_payload.dart';
 
 class OverlayService {
   OverlayService._();
@@ -42,6 +43,15 @@ class OverlayService {
       8.0,
     );
     final pixels = (240 * ratio).round();
+    final payload = PopupPayload(
+      triggerType: triggerType,
+      petImagePath: petImagePath,
+      packageName: packageName ?? '',
+      displaySeconds:
+          (displaySeconds ?? prefs.getInt(PrefKeys.overlayDurationSeconds) ?? 5)
+              .clamp(3, 30),
+    );
+    await payload.remember(prefs, now);
     await FlutterOverlayWindow.showOverlay(
       height: pixels,
       width: pixels,
@@ -51,16 +61,7 @@ class OverlayService {
       overlayContent: '펫이 나타났어요!',
     );
 
-    final resolvedDisplaySeconds =
-        (displaySeconds ?? prefs.getInt(PrefKeys.overlayDurationSeconds) ?? 5)
-            .clamp(3, 30);
-
-    await FlutterOverlayWindow.shareData({
-      OverlayDataKeys.petImagePath: petImagePath,
-      OverlayDataKeys.triggerType: triggerType,
-      OverlayDataKeys.packageName: packageName ?? '',
-      OverlayDataKeys.displaySeconds: resolvedDisplaySeconds,
-    }).timeout(
+    await FlutterOverlayWindow.shareData(payload.toMap()).timeout(
       const Duration(seconds: 2),
       onTimeout: () {
         // A detached/paused overlay engine may never acknowledge a platform message.

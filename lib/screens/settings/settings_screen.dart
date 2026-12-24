@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:usage_stats/usage_stats.dart';
 
 import '../../providers/settings_provider.dart';
+import '../../providers/usage_provider.dart';
 import '../../core/constants.dart';
 import '../../screens/permission_guide/permission_guide_screen.dart';
 import '../../services/oem_settings_service.dart';
@@ -183,6 +184,47 @@ class _SettingsScreenState extends State<SettingsScreen>
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _showOverlayDurationPicker(context, settings),
               ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('다시 찾아오는 간격'),
+                subtitle: Text(
+                  '계속 쓰고 있으면 ${settings.overlayCooldownMinutes}분마다 찾아와요.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _showChoices(
+                  title: '다시 찾아오는 간격',
+                  description: '제한 시간을 넘긴 앱을 계속 쓸 때 펫이 다시 나타나는 간격이에요.',
+                  options: const [5, 10, 15, 30, 60],
+                  selected: settings.overlayCooldownMinutes,
+                  label: (minutes) => '$minutes분',
+                  onSelected: settings.setOverlayCooldownMinutes,
+                ),
+              ),
+            ],
+          ),
+          _SettingsCard(
+            title: '하루 기준',
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('하루 시작 시각'),
+                subtitle: Text(
+                  '${_hourLabel(settings.dailyResetHour)}에 사용 시간을 새로 세요.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _showChoices(
+                  title: '하루 시작 시각',
+                  description: '늦게까지 깨어 있다면 새벽으로 늦춰 보세요. 그 전에 쓴 시간은 전날에 더해요.',
+                  options: const [0, 1, 2, 3, 4, 5, 6],
+                  selected: settings.dailyResetHour,
+                  label: _hourLabel,
+                  onSelected: (hour) async {
+                    final usage = context.read<UsageProvider>();
+                    await settings.setDailyResetHour(hour);
+                    await usage.load();
+                  },
+                ),
+              ),
             ],
           ),
           _SettingsCard(
@@ -250,6 +292,53 @@ class _SettingsScreenState extends State<SettingsScreen>
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  static String _hourLabel(int hour) => hour == 0 ? '자정' : '새벽 $hour시';
+
+  void _showChoices({
+    required String title,
+    required String description,
+    required List<int> options,
+    required int selected,
+    required String Function(int value) label,
+    required Future<void> Function(int value) onSelected,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(sheetContext).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(description),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in options)
+                    ChoiceChip(
+                      label: Text(label(option)),
+                      selected: option == selected,
+                      onSelected: (_) {
+                        Navigator.pop(sheetContext);
+                        onSelected(option);
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
