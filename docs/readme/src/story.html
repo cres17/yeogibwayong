@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>여기봐용 문제 해결</title>
+<link rel="stylesheet" href="style.css">
+<style>:root { --main:#a8455f; --point:#6b4450; --tint:#ffe6ea; }</style>
+<section class="story">
+  <div class="box w3 to">
+    <div class="no"><i>01</i>왜 생긴 문제인가</div>
+    <h2>막지 않고도<br>사용 시간을 줄일 수 있을까</h2>
+    <p>앱을 잠그는 대신, 내 반려동물이 잠깐 나타나 여기 좀 봐 달라고 하면 어떨까</p>
+  </div>
+  <div class="box w3">
+    <div class="no"><i>02</i>풀어야 했던 문제</div>
+    <h2>앱이 꺼져 있어도 세고,<br>남의 화면 위에 떠야 함</h2>
+    <p>화면, 감시 서비스, 팝업이 <b>서로 다른 Dart 실행 환경</b>에서 돎. 메모리를 나눠 쓸 수 없고 켜지는 순서도 정해져 있지 않음</p>
+  </div>
+  <div class="box how w4 to">
+    <div class="no"><i>03</i>어떻게 풀었나</div>
+    <ul>
+      <li><span>1</span><b>사용 시간을 이벤트로 직접 계산</b><p>UsageStats의 앱 전환 이벤트를 이어 붙임. 화면 꺼짐과 잠금에서 끊고, 하루 시작 시각에서 나눔</p></li>
+      <li><span>2</span><b>팝업 엔진은 창이 떴을 때만 준비</b><p>앱 시작 때 미리 도는 엔진이 DB를 열고 닫기 타이머를 걸던 문제. <code>isActive()</code>를 먼저 확인</p></li>
+      <li><span>3</span><b>다시 켜져도 이어지는 감시</b><p>마지막으로 띄운 시각을 SQLite에서 읽어 간격을 지킴. WorkManager가 15분마다 서비스를 확인</p></li>
+      <li><span>4</span><b>남은 시간 대신 끝나는 시각을 저장</b><p>1초씩 빼면 생기는 오차가 없고, 앱이 꺼졌다 켜져도 타이머가 이어짐</p></li>
+    </ul>
+  </div>
+  <div class="box result w2">
+    <div class="no"><i>04</i>고친 문제</div>
+    <div class="fix"><b>첫 실행에 앱이 켜지지 않음</b>두 엔진이 동시에 DB를 만들던 경쟁 상태를 없앰</div>
+    <div class="fix"><b>팝업이 뜨자마자 닫힘</b>창이 없을 때 시작된 타이머가 원인. 뜬 순간부터 셈</div>
+    <div class="fix"><b>팝업이 두 번 뜸</b>검사가 5초를 넘기면 다음 검사를 건너뜀</div>
+  </div>
+</section>
+</html>
