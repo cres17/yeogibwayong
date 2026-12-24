@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../core/constants.dart';
+import '../core/utils/focus_summary.dart';
+import '../data/models/timer_session_model.dart';
 import '../data/repositories/timer_repository.dart';
 import '../services/notification_service.dart';
 import '../services/overlay_service.dart';
@@ -46,6 +48,11 @@ class TimerProvider extends ChangeNotifier {
   bool _disposed = false;
   bool _foreground = true;
   String? _error;
+  List<TimerSessionModel> _sessions = const [];
+
+  /// 최근 세션부터 담은 집중 기록.
+  List<TimerSessionModel> get sessions => _sessions;
+  FocusSummary get focusSummary => FocusSummary.of(_sessions, _now());
 
   TimerState get state => _state;
   int get durationSeconds => _durationSeconds;
@@ -108,6 +115,17 @@ class TimerProvider extends ChangeNotifier {
       _startTicker();
       await _schedule();
     }
+    await loadSessions();
+  }
+
+  /// 기록을 읽지 못해도 타이머는 계속 쓸 수 있어야 하므로 이전 기록을 그대로 둔다.
+  Future<void> loadSessions() async {
+    try {
+      _sessions = await _repository.recentSessions();
+      _notify();
+    } catch (error) {
+      debugPrint('Focus history unavailable: $error');
+    }
   }
 
   Future<void> start(int seconds) => _change(() async {
@@ -158,6 +176,7 @@ class TimerProvider extends ChangeNotifier {
       _reset();
       await _cancelAlert();
     });
+    await loadSessions();
   }
 
   Map<String, dynamic> _session({required bool interrupted}) => {
@@ -190,6 +209,7 @@ class TimerProvider extends ChangeNotifier {
         }
       }
     });
+    await loadSessions();
   }
 
   Future<void> setForeground(bool foreground) async {

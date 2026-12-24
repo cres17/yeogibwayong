@@ -79,4 +79,50 @@ void main() {
     expect(find.text('허용됨'), findsOneWidget);
     expect(find.text('설정 열기'), findsNothing);
   });
+
+  testWidgets('focus history shows today, streak and interrupted sessions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = MemoryTimerRepository()
+      ..sessions.addAll([
+        {
+          'duration_seconds': 1500,
+          'started_at': '2026-12-23T09:05:00.000',
+          'completed_at': '2026-12-23T09:30:00.000',
+          'was_interrupted': 0,
+        },
+        {
+          'duration_seconds': 600,
+          'started_at': '2026-12-23T10:00:00.000',
+          'completed_at': null,
+          'was_interrupted': 1,
+        },
+      ]);
+    final provider = TimerProvider(
+      repository: store,
+      now: () => DateTime(2026, 12, 23, 21),
+      scheduleNotification: (_) async {},
+      cancelNotification: () async {},
+      showPet: (_) async {},
+    );
+    await provider.initialize();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: MaterialApp(theme: AppTheme.light, home: const TimerScreen()),
+      ),
+    );
+    expect(find.text('집중 기록'), findsOneWidget);
+    expect(find.text('1번'), findsOneWidget);
+    expect(find.text('1일'), findsOneWidget);
+    expect(find.text('12월 23일 09:05'), findsOneWidget);
+    expect(find.text('중단'), findsOneWidget);
+    expect(tester.takeException(), null);
+    await tester.pumpWidget(const SizedBox());
+    provider.dispose();
+  });
 }
